@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac,randomUUID} from 'node:crypto';
-import {createTruBuy,TruBuyError} from '@trubuy/payments';
-import {redirectToPayment} from '@trubuy/payments/browser';
+import {createTruBuy,TruBuyError} from '@trubuy/checkout';
+import {redirectToPayment} from '@trubuy/checkout/browser';
 
 const config={site:'https://shop.example',merchantId:'demo',apiKey:randomUUID()};
 const client=createTruBuy(config);
