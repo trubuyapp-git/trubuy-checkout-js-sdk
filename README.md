@@ -6,6 +6,18 @@ Add TruBuy hosted checkout to an existing store. Your server calculates the tota
 
 Steps 1–4 let you generate a test link from a terminal. Steps 5–8 show how to connect your store. The examples use one EUR 49.90 order. Use a currency your merchant accepts.
 
+## React.js example
+
+**[Run the complete React + Express checkout](examples/react/README.md)** with a test order, a hosted payment link and a signed webhook. Start here if you prefer a working app to the individual steps below.
+
+| Component | Responsibility |
+| --- | --- |
+| [React frontend](examples/react/main.jsx) | Display the server total, submit checkout, open the payment URL and show verified status on return |
+| [Express backend](examples/react/app.mjs) | Create the link with `client.createPayment()`, return `payment.payment_url`, verify raw webhook bytes with `client.verifyWebhook()` and reconcile with `client.getPayment()` |
+| [Integration test](examples/react/checkout.test.mjs) | Exercise retries and webhook handling without merchant credentials |
+
+React and Next.js can use the same browser helper. The server SDK runs on Node.js. A PHP, Python or .NET backend can call the Custom API directly or use a Node.js service.
+
 ## 1. Install the SDK
 
 Use Node.js 20 or later, npm and Git. In your merchant project, run this command.
