@@ -1,4 +1,4 @@
-# TruBuy JavaScript SDK
+# TruBuy Checkout JavaScript SDK
 
 Connect an existing checkout to TruBuy hosted payments. Use Node.js 20 or newer on your server. The SDK includes TypeScript declarations and has no runtime dependencies. Your application owns its cart, prices, orders and storage.
 
@@ -7,16 +7,16 @@ Connect an existing checkout to TruBuy hosted payments. Use Node.js 20 or newer 
 From a checkout of this repository, run `npm pack`. In your merchant project, install the resulting archive with its actual path.
 
 ```sh
-npm install ./trubuy-payments-0.2.0.tgz
+npm install ./trubuy-checkout-0.2.1.tgz
 ```
 
 For the public GitHub repository, install directly with Git and npm.
 
 ```sh
-npm install github:trubuyapp-git/trubuy-js-sdk
+npm install github:trubuyapp-git/trubuy-checkout-js-sdk
 ```
 
-The import name is `@trubuy/payments`. This version is distributed as source and a tarball. It does not require a registry release.
+The import name is `@trubuy/checkout`. This version is distributed as source and a tarball. It does not require a registry release.
 
 ## Connect in test mode
 
@@ -24,7 +24,7 @@ Use your storefront's Custom API settings. Set the mode to Test and save the che
 
 ```js
 // payments.mjs
-import { createTruBuy } from '@trubuy/payments';
+import { createTruBuy } from '@trubuy/checkout';
 
 export const client = createTruBuy({
   site: process.env.TRUBUY_SITE,
@@ -69,7 +69,7 @@ export async function startPayment(savedAttempt) {
 For shipping, supply a `shipping` address with optional address1, address2, city, state, country and zip. Use two-letter country codes. Send only the checkout URL to the browser when available. For an AJAX checkout, the optional browser helper checks the URL against a fixed trusted store origin.
 
 ```js
-import { redirectToPayment } from '@trubuy/payments/browser';
+import { redirectToPayment } from '@trubuy/checkout/browser';
 redirectToPayment(paymentUrl, 'https://your-store.example');
 ```
 
