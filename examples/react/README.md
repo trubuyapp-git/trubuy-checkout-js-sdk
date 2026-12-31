@@ -35,11 +35,14 @@ Run `npm start`. [server.mjs](server.mjs) checks the connection and EUR support.
 ## 3. Create the payment link and open checkout
 
 1. [main.jsx](main.jsx) loads `GET /api/order`. This establishes a browser session and displays the server price. It does not create a TruBuy order.
-2. Click **Pay with TruBuy**. React sends an empty JSON object to `POST /api/checkout`. [app.mjs](app.mjs) saves the fixed amount, currency, sample buyer and a reference assigned by the server. It reuses the same input if the request is retried.
+2. Click **Pay with TruBuy**. React sends an empty JSON object to `POST /api/checkout`. [app.mjs](app.mjs) saves the fixed amount, currency, sample buyer and a reference assigned by the server. The buttons hide while the AJAX request runs. Reloading reads the saved status. Overlapping submissions share one creation request. After the order ID is saved, another Pay click retrieves the current link with `client.getPayment()`. If creation was interrupted, retries reuse the same reference and input.
 3. **This is where the payment link is created**, inside the Express handler.
 
 ```js
-const payment = await client.createPayment(order.input);
+order.creating = client.createPayment(order.input).then(payment => {
+  save(order, payment);
+  return payment;
+}).finally(() => { delete order.creating; });
 ```
 
 The response contains `payment.order_id`, `payment.status` and, when available, **`payment.payment_url`**. Express checks the order details and returns that URL as `paymentUrl` only for a payable attempt. React then calls

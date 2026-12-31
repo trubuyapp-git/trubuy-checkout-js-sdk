@@ -20,7 +20,9 @@ export function appFor(client, site) {
         (order.id && order.id !== payment.order_id) || !Number.isSafeInteger(payment.revision)) {
       throw new Error('Payment mismatch');
     }
-    if (payment.revision <= order.revision) return;
+    const closed = ['cancelled', 'expired'].includes(payment.status);
+    if (payment.revision < order.revision || (payment.revision === order.revision &&
+        !(closed && ['pending', 'failed'].includes(order.status)))) return;
     order.id = payment.order_id;
     order.revision = payment.revision;
     order.status = payment.status;
@@ -72,6 +74,22 @@ export function appFor(client, site) {
     res.json({ ...item, status: attempts.get(sessions.get(key))?.status ?? 'new' });
   });
 
+  // Bind overlapping submissions to one operation for this saved attempt.
+  async function openPayment(order) {
+    if (order.id) {
+      const payment = await client.getPayment(order.input.reference);
+      save(order, payment);
+      return payment;
+    }
+    if (!order.creating) {
+      order.creating = client.createPayment(order.input).then(payment => {
+        save(order, payment);
+        return payment;
+      }).finally(() => { delete order.creating; });
+    }
+    return order.creating;
+  }
+
   app.use(express.json({ limit: '2kb' }));
   app.post('/api/checkout', async (req, res) => {
     if (!req.is('application/json')) return res.sendStatus(415);
@@ -85,9 +103,8 @@ export function appFor(client, site) {
       attempts.set(order.input.reference, order);
     }
     try {
-      const payment = await client.createPayment(order.input);
-      save(order, payment);
-      const paymentUrl = payment.revision === order.revision && (order.status === 'pending' || (order.status === 'failed' && payment.can_retry))
+      const payment = await openPayment(order);
+      const paymentUrl = payment.status === order.status && payment.revision === order.revision && (order.status === 'pending' || (order.status === 'failed' && payment.can_retry))
         ? payment.payment_url : undefined;
       res.json({ paymentUrl, site, status: order.status });
     } catch {

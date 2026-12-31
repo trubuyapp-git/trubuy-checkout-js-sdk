@@ -112,43 +112,69 @@ Run **`node create-link.mjs`**. Open the printed HTTPS link in your browser to s
 
 ## 5. Open checkout
 
-Choose **one** approach. Both use the link from step 4. Move the creation call into your server's checkout POST handler and replace the console output with one of these responses. Authorize the customer and load the correct saved attempt first.
+### AJAX checkout (recommended)
 
-### Standard form submission
+Use the [working React frontend](examples/react/main.jsx) and [Express backend](examples/react/app.mjs) together. For a plain JavaScript frontend, use the same Express routes with the example below.
 
-For a server handler using the Web Response API, return a 303 redirect. The browser opens the hosted checkout automatically.
+1. Load the cart and establish a session with `GET /api/order`. Page loads and reloads never call `createPayment()`. Do not run the terminal example from step 4 on a page GET or inside a React effect.
+2. After the customer clicks **Pay with TruBuy**, hide the actions and send one AJAX POST to `/api/checkout`. Keep credentials, pricing and the saved reference on the server.
+3. The backend creates the payment on the first submission. Concurrent requests for the same attempt share one pending operation in the example. Once an order ID is saved, the backend calls `getPayment()` to recover the existing link. If a response was lost before an ID was saved, retry using the identical saved input and reference.
+4. After checking the order, the server returns JSON containing `status`, the configured `site` and, when payable, `paymentUrl` from **`payment.payment_url`**. The browser opens it using `redirectToPayment()`. A redirect inside `fetch()` alone does not navigate the customer's tab.
+5. **Refresh status** calls `/api/status` only. It never creates a payment or opens a link. On return, use this same status check and ignore any payment status supplied in the query string.
 
-```js
-if (!paymentUrl) {
-  return Response.json({ status: payment.status }, { status: 409 });
-}
-return Response.redirect(paymentUrl, 303);
+The following HTML and browser module assume you have already loaded `/api/order` on the same origin. Use a bundler to resolve the browser import. For a ready-to-run project including session setup, start with the [React walkthrough](examples/react/README.md).
+
+```html
+<div id="actions">
+  <button type="button" id="pay">Pay with TruBuy</button>
+  <button type="button" id="refresh">Refresh status</button>
+</div>
+<p id="message" role="status"></p>
 ```
-
-### AJAX checkout
-
-If your checkout uses `fetch()`, return JSON from the server instead.
-
-```js
-if (!paymentUrl) {
-  return Response.json({ status: payment.status }, { status: 409 });
-}
-return Response.json({ paymentUrl });
-```
-
-In your bundled browser code, call `openCheckout(response)` with the response from your existing checkout POST. Set the trusted origin to your TruBuy site.
 
 ```js
 import { redirectToPayment } from '@trubuy/checkout/browser';
 
-export async function openCheckout(response) {
-  const { paymentUrl, status } = await response.json();
-  if (!response.ok || !paymentUrl) {
-    throw new Error(status || 'Payment link unavailable');
+const actions = document.querySelector('#actions');
+const message = document.querySelector('#message');
+const pay = document.querySelector('#pay');
+const refresh = document.querySelector('#refresh');
+
+async function submit(action) {
+  if (actions.hidden) return;
+  actions.hidden = true;
+  message.textContent = action === 'checkout' ? 'Preparing checkout...' : 'Checking payment...';
+  try {
+    const response = await fetch('/api/' + action, {
+      method: 'POST', credentials: 'same-origin', redirect: 'error',
+      headers: { 'Content-Type': 'application/json' }, body: '{}'
+    });
+    if (!response.ok) throw new Error('Request failed');
+    const { paymentUrl, status, site } = await response.json();
+    if (action === 'checkout' && paymentUrl) {
+      message.textContent = 'Opening secure checkout...';
+      redirectToPayment(paymentUrl, site);
+      return;
+    }
+    pay.hidden = !['pending', 'failed'].includes(status);
+    message.textContent = 'Status: ' + status;
+  } catch {
+    message.textContent = 'Unable to confirm payment. Check status before retrying.';
   }
-  redirectToPayment(paymentUrl, 'https://your-store.example');
+  actions.hidden = false;
 }
+
+pay.onclick = () => submit('checkout');
+refresh.onclick = () => submit('status');
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    actions.hidden = false;
+    submit('status');
+  }
+});
 ```
+
+For a multi-server deployment, persist the attempt before contacting TruBuy and coordinate creation with a database constraint or lock. A disabled button alone cannot prevent duplicate orders. Keep payment URLs private and use the same trusted storefront origin as your server.
 
 ## 6. Verify payment
 
