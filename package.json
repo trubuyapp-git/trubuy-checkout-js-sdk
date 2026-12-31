@@ -1,0 +1,16 @@
+{
+  "name": "@trubuy/payments",
+  "description": "TruBuy JavaScript SDK for hosted payments and signed webhooks",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.mts",
+  "exports": {
+    ".": {"types":"./index.d.mts","default":"./index.mjs"},
+    "./browser": {"types":"./browser.d.mts","default":"./browser.mjs"}
+  },
+  "files": ["index.mjs","browser.mjs","index.d.mts","browser.d.mts"],
+  "engines": {"node": ">=20"},
+  "scripts": {"test":"node --test tests/public.test.mjs"}
+}
